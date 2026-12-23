@@ -13,6 +13,7 @@ import { TierSalesTable } from "@/app/components/organizer/finance/TierSalesTabl
 import { TokenBreakdownTable } from "@/app/components/organizer/finance/TokenBreakdownTable";
 import { WithdrawRevenueCard } from "@/app/components/organizer/finance/WithdrawRevenueCard";
 import { useEventFinance } from "@/hooks/useEventFinance";
+import { useStellarWallet } from "@/hooks/useStellarWallet";
 import { ESCROW_STATUS_LABEL, type EscrowContractStatus } from "@/lib/organizer/finance";
 
 /** Badge tone per contract state — green only once escrow is actually payable. */
@@ -40,8 +41,9 @@ export default function EventFinancePage() {
   const params = useParams<{ eventId: string }>();
   const eventId = params?.eventId ?? "";
 
+  const { publicKey } = useStellarWallet();
   const { finance, isLoading, isRefreshing, error, refresh, applyFinance } =
-    useEventFinance(eventId);
+    useEventFinance(eventId, { publicKey });
 
   if (isLoading) {
     return (
