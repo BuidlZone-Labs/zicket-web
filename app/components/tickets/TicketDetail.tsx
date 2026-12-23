@@ -18,6 +18,8 @@ import {
 import { TicketStatusBadge } from "./TicketStatusBadge";
 import { ExpiryIndicator } from "./ExpiryIndicator";
 import { PrivateShareModal } from "./PrivateShareModal";
+import { TransferTicketModal } from "./TransferTicketModal";
+import { SetupRecoveryKeyModal } from "./SetupRecoveryKeyModal";
 import {
   buildTicketQrPayload,
   formatEventDate,
@@ -48,6 +50,9 @@ export function TicketDetail({
   event: Event;
 }) {
   const [shareOpen, setShareOpen] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const isTransferable = ticket.isTransferable !== false;
   // One ticking clock drives the badge, the QR activation, and the expiry
   // indicator so they can never disagree (e.g. "Live now" + active QR after the
   // window has already closed). `null` until mounted to avoid a hydration
@@ -173,6 +178,28 @@ export function TicketDetail({
 
           <button
             type="button"
+            disabled={!isTransferable}
+            aria-disabled={!isTransferable}
+            title={isTransferable ? undefined : "This ticket is non-transferable under the event rules set by the host"}
+            onClick={() => isTransferable && setTransferOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#6917AF] py-3.5 font-bold text-[#6917AF] transition enabled:hover:bg-[#F5EEFF] disabled:cursor-not-allowed disabled:border-[#E4E5E6] disabled:text-[#98A2B3]"
+          >
+            Transfer Ticket
+          </button>
+          {!isTransferable && (
+            <p className="text-center text-xs text-[#667185]">Non-transferable — the host&apos;s event rules do not allow transferring this ticket.</p>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setRecoveryOpen(true)}
+            className="flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#E4E5E6] dark:border-[#232323] py-3.5 font-bold"
+          >
+            Setup Ticket Recovery
+          </button>
+
+          <button
+            type="button"
             disabled
             aria-disabled="true"
             title="Apple Wallet passes are coming soon"
@@ -195,6 +222,8 @@ export function TicketDetail({
         </div>
       </div>
 
+      <TransferTicketModal ticketId={ticket.id} isOpen={transferOpen} onClose={() => setTransferOpen(false)} />
+      <SetupRecoveryKeyModal ticketId={ticket.id} isOpen={recoveryOpen} onClose={() => setRecoveryOpen(false)} />
       <PrivateShareModal
         ticket={ticket}
         isOpen={shareOpen}

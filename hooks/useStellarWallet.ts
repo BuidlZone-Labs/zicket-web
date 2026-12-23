@@ -105,6 +105,23 @@ export interface PostponeEventParams extends OrganizerActionParams {
   refundChoiceDeadlineLedger: number;
 }
 
+export interface TicketActionParams {
+  contractId: string;
+  ticketId: string;
+  /** Defaults to the connected wallet's address. */
+  owner?: string;
+  rpcUrl?: string;
+  wallet?: WalletSnapshot;
+}
+export interface TransferTicketParams extends TicketActionParams { recipient: string; }
+export interface SetRecoveryKeyParams extends TicketActionParams { recoveryKey: string; }
+export interface RecoverTicketParams extends TicketActionParams {
+  /** Address that will own the ticket after recovery; defaults to signer. */
+  newOwner?: string;
+  /** Signed recovery payload/signature produced by the recovery key. */
+  signedPayload: string;
+}
+
 export interface FinalizeEventStartParams extends OrganizerActionParams {
   /** New start time as a Unix timestamp in seconds. */
   startsAtUnixSeconds: number;
@@ -552,6 +569,37 @@ export function useStellarWallet() {
     [signAndSubmit, resolveOrganizer]
   );
 
+  const resolveOwner = useCallback((owner: string|undefined, wallet: WalletSnapshot|undefined): string => {
+    const signer = wallet?.publicKey ?? state.publicKey;
+    if (!signer) throw new Error("Connect your wallet before signing a transaction.");
+    if (owner && owner !== signer) throw new Error("The connected wallet isn't the ticket owner. Switch accounts and try again.");
+    return signer;
+  }, [state.publicKey]);
+
+  /** transfer_ticket(owner, ticket_id, recipient) */
+  const transferTicket = useCallback(({contractId,ticketId,recipient,owner,rpcUrl,wallet}: TransferTicketParams) =>
+    signAndSubmit({contractId,rpcUrl,method:"transfer_ticket",args:[
+      {type:"address",value:resolveOwner(owner,wallet)},
+      {type:"string",value:ticketId},
+      {type:"address",value:recipient},
+    ]}, wallet), [signAndSubmit,resolveOwner]);
+
+  /** set_recovery_key(owner, ticket_id, recovery_key) */
+  const setRecoveryKey = useCallback(({contractId,ticketId,recoveryKey,owner,rpcUrl,wallet}: SetRecoveryKeyParams) =>
+    signAndSubmit({contractId,rpcUrl,method:"set_recovery_key",args:[
+      {type:"address",value:resolveOwner(owner,wallet)},
+      {type:"string",value:ticketId},
+      {type:"address",value:recoveryKey},
+    ]}, wallet), [signAndSubmit,resolveOwner]);
+
+  /** recover_ticket(new_owner, ticket_id, signed_payload) */
+  const recoverTicket = useCallback(({contractId,ticketId,newOwner,signedPayload,rpcUrl,wallet}: RecoverTicketParams) =>
+    signAndSubmit({contractId,rpcUrl,method:"recover_ticket",args:[
+      {type:"address",value:newOwner ?? wallet?.publicKey ?? state.publicKey ?? ""},
+      {type:"string",value:ticketId},
+      {type:"string",value:signedPayload},
+    ]}, wallet), [signAndSubmit,state.publicKey]);
+
   return {
     ...state,
     connect,
@@ -565,5 +613,8 @@ export function useStellarWallet() {
     postponeEvent,
     setRefundChoiceDeadline,
     finalizeEventStart,
+    transferTicket,
+    setRecoveryKey,
+    recoverTicket,
   };
 }

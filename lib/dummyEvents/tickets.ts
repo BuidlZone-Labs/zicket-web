@@ -24,6 +24,8 @@ export interface PurchasedTicket {
   /** ISO check-in time, or null if never scanned. */
   checkedInAt: string | null;
   privacyLevel: PrivacyLevel;
+  /** Event/tier rule; absent means transferable. */
+  isTransferable?: boolean;
 }
 
 /** Derived event-time state — never stored, always computed from the window. */
