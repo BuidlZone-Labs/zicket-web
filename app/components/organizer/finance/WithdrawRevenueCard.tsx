@@ -67,14 +67,26 @@ export function WithdrawRevenueCard({ finance, onSettled }: WithdrawRevenueCardP
   const recordSettlement = useCallback(
     async (txHash: string) => {
       try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
+        const headers: Record<string, string> = { "Content-Type": "application/json" };
+        if (publicKey) headers["Authorization"] = `Bearer ${publicKey}`;
         const res = await fetch(
-          `/api/organizer/events/${encodeURIComponent(finance.eventId)}/finance`,
+          `${baseUrl}/api/v1/organizer/events/${encodeURIComponent(finance.eventId)}/finance`,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({ txHash, method, destination: publicKey }),
           }
         );
+
+        // Session expired or ownership check failed — redirect to login.
+        if (res.status === 401 || res.status === 403) {
+          if (typeof window !== "undefined") {
+            window.location.href = "/auth/login";
+          }
+          return;
+        }
+
         if (!res.ok) {
           const payload = (await res.json().catch(() => null)) as { error?: string } | null;
           throw new Error(payload?.error ?? `HTTP ${res.status}`);
